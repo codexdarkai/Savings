@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>356 Day Saving</title>
+<meta name="claude:search" content="A daily saving tracker for 367 days, starting 30 December 2026, where day one is 1 taka, day two is 2 taka and so on. Tap a numbered box to tick it and see the total saved. Looks like a simple tick sheet.">
+<style>
+:root{--bg:#eef5f0;--card:#fff;--ink:#12352a;--muted:#4d6b60;--done:#0f7a55;--on:#fff;--line:#bcd3c6;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1c17;--card:#152a22;--ink:#e4f2ea;--muted:#9dbcae;--done:#3fbf8c;--on:#06150f;--line:#2c4a3d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1c17;--card:#152a22;--ink:#e4f2ea;--muted:#9dbcae;--done:#3fbf8c;--on:#06150f;--line:#2c4a3d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem}
+h1{text-align:center;margin:.5rem 0 1rem;font-size:1.8rem}
+.sum{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:1rem;text-align:center}
+.sum b{display:block;font-size:2.2rem}
+p{margin:.3rem 0;color:var(--muted)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(3rem,1fr));gap:.4rem;margin-top:1rem}
+button{aspect-ratio:1;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:600 .95rem system-ui,sans-serif;cursor:pointer}
+button[aria-pressed="true"]{background:var(--done);border-color:var(--done);color:var(--on)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>367 Day Saving</h1>
+<div class="sum" aria-live="polite">
+<b id="saved">0 taka</b>
+<p id="info"></p>
+<p id="status">Tap a day after you save. Tap again to untick.</p>
+</div>
+<div id="grid"></div>
+</main>
+<script>
+const day=d=>new Date(2026,11,29+d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const now=new Date(),today=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2026,11,30))/864e5)+1;
+const N=367,KEY='saving356',goal=N*(N+1)/2;
+let done=new Set();
+try{done=new Set(JSON.parse(localStorage.getItem(KEY))||[])}catch(e){}
+try{if(!localStorage.getItem(KEY+'first')){done.add(1);localStorage.setItem(KEY,JSON.stringify([...done]));localStorage.setItem(KEY+'first','1')}}catch(e){done.add(1)}
+const grid=document.getElementById('grid');
+function update(){
+  let total=0;done.forEach(d=>total+=d);
+  document.getElementById('saved').textContent=total.toLocaleString('en-US')+' taka';
+  document.getElementById('info').textContent=done.size+' of '+N+' days done. Goal: '+goal.toLocaleString('en-US')+' taka'+(today>=1&&today<=N?'. Today is day '+today+' ('+day(today)+')':'');
+}
+for(let d=1;d<=N;d++){
+  const b=document.createElement('button');
+  b.type='button';b.textContent=d;
+  b.setAttribute('aria-label','Day '+d+', '+day(d)+', '+d+' taka');b.title=day(d);if(d===today)b.style.outline='3px solid var(--done)';
+  b.setAttribute('aria-pressed',done.has(d));
+  b.onclick=()=>{
+    done.has(d)?done.delete(d):done.add(d);
+    b.setAttribute('aria-pressed',done.has(d));
+    if(done.has(d))b.textContent='✓';else b.textContent=d;
+    try{localStorage.setItem(KEY,JSON.stringify([...done]));document.getElementById('status').textContent='Day '+d+(done.has(d)?' ticked':' unticked')+'. Saved.'}
+    catch(e){document.getElementById('status').textContent='Could not save on this browser. Try another browser.'}
+    update();
+  };
+  if(done.has(d))b.textContent='✓';
+  grid.appendChild(b);
+}
+update();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{document.getElementById('status').textContent='Ready to use offline.'}).catch(()=>{});
+</script>
+</body>
+</html>
